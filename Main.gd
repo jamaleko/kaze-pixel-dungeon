@@ -45,11 +45,16 @@ func _ready():
 	generate_floor()
 
 func load_raw_png(path: String) -> ImageTexture:
+	var f = File.new()
 	var img = Image.new()
-	img.load(path)
+	if f.open(path, File.READ) == OK:
+		var buf = f.get_buffer(f.get_len())
+		f.close()
+		img.load_png_from_buffer(buf)
 	var itex = ImageTexture.new()
-	itex.create_from_image(img, 0) # flag 0 = tajam tanpa blur (nearest)
+	itex.create_from_image(img, 0) # 0 = pixel art tajam tanpa blur
 	return itex
+
 func generate_floor():
 	grid.clear()
 	fog.clear()
