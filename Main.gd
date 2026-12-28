@@ -363,7 +363,7 @@ func _unhandled_input(event):
 	if state != "PLAY":
 		return
 	if event is InputEventScreenTouch and event.pressed:
-		if event.position.y < 22 or event.position.y > 286:
+		if event.position.y < 22 or event.position.y > (hud_bot.rect_position.y - 2):
 			return
 		var wpos = get_canvas_transform().affine_inverse().xform(event.position)
 		var gx = int(floor(wpos.x / TILE))
@@ -447,6 +447,9 @@ func set_btn_text(b: Button, new_text: String):
 		b.get_node("BtnLabel").text = new_text
 
 func setup_all_ui():
+	var vh = get_viewport().get_visible_rect().size.y
+	if vh < 320:
+		vh = 320
 	var cl = CanvasLayer.new()
 	add_child(cl)
 
@@ -468,7 +471,7 @@ func setup_all_ui():
 	hud_top.add_child(btn_p)
 
 	hud_bot = Panel.new()
-	hud_bot.rect_position = Vector2(0, 286)
+	hud_bot.rect_position = Vector2(0, vh - 34)
 	hud_bot.rect_size = Vector2(180, 34)
 	hud_bot.add_stylebox_override("panel", make_style(Color8(22, 24, 34, 240), Color8(90, 85, 70), 0))
 	cl.add_child(hud_bot)
@@ -488,7 +491,7 @@ func setup_all_ui():
 		hud_bot.add_child(b)
 
 	title_panel = Panel.new()
-	title_panel.rect_size = Vector2(180, 320)
+	title_panel.rect_size = Vector2(180, vh)
 	title_panel.add_stylebox_override("panel", make_style(Color8(16, 18, 26), Color8(140, 120, 75), 0))
 	cl.add_child(title_panel)
 
@@ -582,7 +585,7 @@ func setup_all_ui():
 	dead_panel.add_child(btn_retry)
 
 	ending_panel = Panel.new()
-	ending_panel.rect_size = Vector2(180, 320)
+	ending_panel.rect_size = Vector2(180, vh)
 	ending_panel.visible = false
 	ending_panel.add_stylebox_override("panel", make_style(Color8(12, 14, 22, 248), Color8(235, 195, 85), 0))
 	cl.add_child(ending_panel)
@@ -598,7 +601,7 @@ func setup_all_ui():
 	ending_panel.add_child(lbl_ending)
 
 	var btn_end_menu = Button.new()
-	btn_end_menu.rect_position = Vector2(30, 250)
+	btn_end_menu.rect_position = Vector2(30, vh - 60)
 	btn_end_menu.rect_size = Vector2(120, 24)
 	style_btn(btn_end_menu, "KEMBALI KE MENU", Color8(55, 75, 45), Color8(220, 195, 95), 0.58)
 	btn_end_menu.connect("pressed", self, "show_title_screen")
@@ -813,7 +816,7 @@ func setup_audio():
 			if n == "bgm":
 				p.volume_db = 5.0
 			elif n == "step":
-				p.volume_db = -15.0
+				p.volume_db = -10.0
 			add_child(p)
 			sfx[n] = p
 
