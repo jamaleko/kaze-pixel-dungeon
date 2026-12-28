@@ -53,7 +53,7 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Generate App Icon, Retro Audio & Export Presets
+      - name: Generate App Icon, Loud Retro Audio & Export Presets
         run: |
           python3 - << 'EOF'
           import zlib, struct, wave, math
@@ -84,16 +84,19 @@ jobs:
                   wf.writeframes(b''.join(struct.pack('<h', max(-32767, min(32767, int(s * 32767)))) for s in samples))
 
           rate = 22050
-          save_wav("assets/step.wav", [0.18 * math.sin(2 * math.pi * (140 - i * 0.04) * i / rate) * (1 - i / 1100) for i in range(1100)])
-          save_wav("assets/hit.wav", [0.35 * (1 if math.sin(2 * math.pi * (220 - i * 0.05) * i / rate) > 0 else -1) * (1 - i / 2600) for i in range(2600)])
-          save_wav("assets/potion.wav", [0.25 * math.sin(2 * math.pi * (440 + (i // 1500) * 220) * i / rate) * (1 - i / 4500) for i in range(4500)])
-          save_wav("assets/stairs.wav", [0.25 * math.sin(2 * math.pi * (520 - (i // 1800) * 110) * i / rate) * (1 - i / 5400) for i in range(5400)])
+          save_wav("assets/step.wav", [0.22 * math.sin(2 * math.pi * (140 - i * 0.04) * i / rate) * (1 - i / 1100) for i in range(1100)])
+          save_wav("assets/hit.wav", [0.40 * (1 if math.sin(2 * math.pi * (220 - i * 0.05) * i / rate) > 0 else -1) * (1 - i / 2600) for i in range(2600)])
+          save_wav("assets/potion.wav", [0.30 * math.sin(2 * math.pi * (440 + (i // 1500) * 220) * i / rate) * (1 - i / 4500) for i in range(4500)])
+          save_wav("assets/stairs.wav", [0.30 * math.sin(2 * math.pi * (520 - (i // 1800) * 110) * i / rate) * (1 - i / 5400) for i in range(5400)])
+          save_wav("assets/win.wav", [0.35 * math.sin(2 * math.pi * (330 + (i // 2200) * 165) * i / rate) * (1 - i / 8800) for i in range(8800)])
           notes = [220, 261.6, 329.6, 293.7, 220, 246.9, 196.0, 220]
           bgm = []
           for n in notes:
               for i in range(int(rate * 0.45)):
                   env = math.sin(math.pi * i / (rate * 0.45))
-                  bgm.append(0.08 * math.sin(2 * math.pi * n * i / rate) * env)
+                  s1 = math.sin(2 * math.pi * n * i / rate)
+                  s2 = 0.55 * math.sin(4 * math.pi * n * i / rate)
+                  bgm.append(0.50 * (s1 + s2) * env)
           save_wav("assets/bgm.wav", bgm)
           EOF
 
