@@ -363,8 +363,10 @@ func _unhandled_input(event):
 	if state != "PLAY":
 		return
 	if event is InputEventScreenTouch and event.pressed:
-		if event.position.y < 22 or event.position.y > (hud_bot.rect_position.y - 2):
+		var top_limit = hud_top.rect_position.y + hud_top.rect_size.y + 2
+		if event.position.y < top_limit or event.position.y > (hud_bot.rect_position.y - 2):
 			return
+
 		var wpos = get_canvas_transform().affine_inverse().xform(event.position)
 		var gx = int(floor(wpos.x / TILE))
 		var gy = int(floor(wpos.y / TILE))
@@ -452,6 +454,13 @@ func setup_all_ui():
 		vh = 320
 	var cl = CanvasLayer.new()
 	add_child(cl)
+
+	# Penutup area poni paling atas agar menyatu rapi dengan HUD
+	if top_margin > 0:
+		var notch_bg = ColorRect.new()
+		notch_bg.color = Color8(16, 18, 26, 255)
+		notch_bg.rect_size = Vector2(180, top_margin)
+		cl.add_child(notch_bg)
 
 	hud_top = Panel.new()
 	hud_top.rect_size = Vector2(180, 20)
