@@ -19,6 +19,7 @@ var map_vis: TileMap
 var entity_node: Node2D
 var hero_sp: Sprite
 
+var sfx = {}
 var grid = []
 var fog = []
 var depth = 1
@@ -384,3 +385,22 @@ func _on_restart():
 	is_dead = false
 	game_over_box.visible = false
 	generate_floor()
+
+func setup_audio():
+	var names = ["step", "hit", "potion", "stairs", "bgm"]
+	for n in names:
+		var p = AudioStreamPlayer.new()
+		var stream = load("res://assets/" + n + ".wav")
+		if stream != null:
+			if n == "bgm" and stream is AudioStreamSample:
+				stream.loop_mode = AudioStreamSample.LOOP_FORWARD
+				stream.loop_end = int(stream.get_length() * stream.mix_rate)
+			p.stream = stream
+			add_child(p)
+			sfx[n] = p
+	if sfx.has("bgm"):
+		sfx["bgm"].play()
+
+func play_sfx(name: String):
+	if sfx.has(name):
+		sfx[name].play()
