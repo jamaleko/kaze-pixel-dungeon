@@ -116,6 +116,37 @@ jobs:
           screen/support_xlarge=true
           EOF
 
+      - name: Generate Retro WAV Audio Files
+        run: |
+          python3 - << 'EOF'
+          import wave, struct, math, random
+
+          def save_wav(path, samples, rate=22050):
+              with wave.open(path, 'w') as wf:
+                  wf.setnchannels(1)
+                  wf.setsampwidth(2)
+                  wf.setframerate(rate)
+                  wf.writeframes(b''.join(struct.pack('<h', max(-32767, min(32767, int(s * 32767)))) for s in samples))
+
+          rate = 22050
+          # 1. step.wav (langkah kaki lembut)
+          save_wav("assets/step.wav", [0.18 * math.sin(2 * math.pi * (140 - i * 0.04) * i / rate) * (1 - i / 1100) for i in range(1100)])
+          # 2. hit.wav (serangan pedang / kena pukul)
+          save_wav("assets/hit.wav", [0.35 * (1 if math.sin(2 * math.pi * (220 - i * 0.05) * i / rate) > 0 else -1) * (1 - i / 2600) for i in range(2600)])
+          # 3. potion.wav (minum / ambil ramuan)
+          save_wav("assets/potion.wav", [0.25 * math.sin(2 * math.pi * (440 + (i // 1500) * 220) * i / rate) * (1 - i / 4500) for i in range(4500)])
+          # 4. stairs.wav (turun tangga)
+          save_wav("assets/stairs.wav", [0.25 * math.sin(2 * math.pi * (520 - (i // 1800) * 110) * i / rate) * (1 - i / 5400) for i in range(5400)])
+          # 5. bgm.wav (melodi dungeon tenang loop)
+          notes = [220, 261.6, 329.6, 293.7, 220, 246.9, 196.0, 220]
+          bgm = []
+          for n in notes:
+              for i in range(int(rate * 0.45)):
+                  env = math.sin(math.pi * i / (rate * 0.45))
+                  bgm.append(0.08 * math.sin(2 * math.pi * n * i / rate) * env)
+          save_wav("assets/bgm.wav", bgm)
+          EOF
+
       - name: Check GDScript Syntax & Import Resources
         run: |
           ./Godot_v3.5.3-stable_linux_headless.64 --editor --no-window --quit --verbose 2>&1 | tee godot_import.log || true
