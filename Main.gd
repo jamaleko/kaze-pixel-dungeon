@@ -35,25 +35,30 @@ var game_over_box: ColorRect
 
 func _ready():
 	randomize()
-	tex = load_raw_png("res://assets/tilemap_packed.png")
 	world_node = Node2D.new()
 	add_child(world_node)
 	cam = Camera2D.new()
 	cam.current = true
 	add_child(cam)
 	setup_ui()
+	tex = load_raw_png("res://assets/tilemap_packed.png")
 	generate_floor()
 
-func load_raw_png(path: String) -> ImageTexture:
+func load_raw_png(path: String) -> Texture:
+	if ResourceLoader.exists(path):
+		var t = load(path)
+		if t != null:
+			return t
 	var f = File.new()
 	var img = Image.new()
 	if f.open(path, File.READ) == OK:
 		var buf = f.get_buffer(f.get_len())
 		f.close()
 		img.load_png_from_buffer(buf)
-	var itex = ImageTexture.new()
-	itex.create_from_image(img, 0) # 0 = pixel art tajam tanpa blur
-	return itex
+		var itex = ImageTexture.new()
+		itex.create_from_image(img, 0)
+		return itex
+	return null
 
 func generate_floor():
 	grid.clear()
