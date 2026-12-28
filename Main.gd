@@ -811,9 +811,9 @@ func setup_audio():
 			var p = AudioStreamPlayer.new()
 			p.stream = stream
 			if n == "bgm":
-				p.volume_db = -10.0
+				p.volume_db = -8.0
 			elif n == "step":
-				p.volume_db = 10.0
+				p.volume_db = 7.5
 			add_child(p)
 			sfx[n] = p
 
