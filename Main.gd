@@ -452,10 +452,14 @@ func setup_all_ui():
 	var vh = get_viewport().get_visible_rect().size.y
 	if vh < 320:
 		vh = 320
+	var safe = OS.get_window_safe_area()
+	var top_margin = 0.0
+	if safe.position.y > 0:
+		top_margin = max(14.0, (safe.position.y / OS.get_window_size().y) * vh)
+
 	var cl = CanvasLayer.new()
 	add_child(cl)
 
-	# Penutup area poni paling atas agar menyatu rapi dengan HUD
 	if top_margin > 0:
 		var notch_bg = ColorRect.new()
 		notch_bg.color = Color8(16, 18, 26, 255)
@@ -463,6 +467,7 @@ func setup_all_ui():
 		cl.add_child(notch_bg)
 
 	hud_top = Panel.new()
+	hud_top.rect_position = Vector2(0, top_margin)
 	hud_top.rect_size = Vector2(180, 20)
 	hud_top.add_stylebox_override("panel", make_style(Color8(22, 24, 34, 235), Color8(90, 85, 70), 0))
 	cl.add_child(hud_top)
