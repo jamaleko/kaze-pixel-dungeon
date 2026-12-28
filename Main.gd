@@ -5,8 +5,8 @@ const MAP_W = 24
 const MAP_H = 30
 
 # Koordinat ubin 16x16 Kenney Tiny Dungeon (12 kolom x 11 baris)
-const UV_WALL = Vector2(1, 0)
-const UV_FLOOR = Vector2(0, 3)
+const UV_WALL = Vector2(4, 1)
+const UV_FLOOR = Vector2(0, 4)
 const UV_STAIRS = Vector2(5, 3)
 const UV_POTION = Vector2(7, 9)
 const UV_HERO = Vector2(0, 7)
@@ -43,6 +43,7 @@ func _ready():
 	setup_ui()
 	tex = load_raw_png("res://assets/tilemap_packed.png")
 	setup_tilemaps()
+	setup_audio()
 	entity_node = Node2D.new()
 	add_child(entity_node)
 	hero_sp = make_sprite(UV_HERO)
@@ -204,6 +205,7 @@ func try_hero_step(dir: Vector2) -> bool:
 			var dmg = 4 + (depth - 1)
 			enemies[i]["hp"] -= dmg
 			path_queue.clear()
+			play_sfx("hit")
 			if enemies[i]["hp"] <= 0:
 				enemies.remove(i)
 				refresh_view("Musuh kalah! (-" + str(dmg) + " HP)")
@@ -212,6 +214,7 @@ func try_hero_step(dir: Vector2) -> bool:
 			return false
 
 	hero_pos = target
+	play_sfx("step")
 	var msg = "Menjelajah..."
 	if grid[ty][tx] == 2:
 		msg = "Menemukan tangga! Tekan TURUN."
@@ -219,17 +222,18 @@ func try_hero_step(dir: Vector2) -> bool:
 		if items[i]["pos"] == hero_pos:
 			potions += 1
 			items.remove(i)
+			play_sfx("potion")
 			msg = "Dapat Ramuan Penyembuh (+1)!"
 
 	update_fov()
 	process_enemy_turns(msg)
 	return true
-
 func process_enemy_turns(msg: String):
 	for e in enemies:
 		var dist = hero_pos - e["pos"]
 		if abs(dist.x) + abs(dist.y) == 1:
 			hero_hp -= e["dmg"]
+			play_sfx("hit")
 			msg = "Diserang musuh (-" + str(e["dmg"]) + " HP)!"
 		elif fog[int(e["pos"].y)][int(e["pos"].x)] == 2 and dist.length() < 5.0:
 			var step = Vector2(sign(dist.x), 0) if abs(dist.x) > abs(dist.y) else Vector2(0, sign(dist.y))
@@ -366,6 +370,7 @@ func _on_drink():
 	else:
 		potions -= 1
 		hero_hp = min(hero_max_hp, hero_hp + 10)
+		play_sfx("potion")
 		process_enemy_turns("Minum ramuan (+10 HP)!")
 
 func _on_descend():
@@ -374,6 +379,7 @@ func _on_descend():
 	path_queue.clear()
 	if grid[int(hero_pos.y)][int(hero_pos.x)] == 2:
 		depth += 1
+		play_sfx("stairs")
 		generate_floor()
 	else:
 		lbl_log.text = "Berdiri di tangga untuk turun!"
@@ -389,12 +395,25 @@ func _on_restart():
 func setup_audio():
 	var names = ["step", "hit", "potion", "stairs", "bgm"]
 	for n in names:
-		var p = AudioStreamPlayer.new()
-		var stream = load("res://assets/" + n + ".wav")
+		var path = "res://assets/" + n + ".wav"
+		var stream = load(path) if ResourceLoader.exists(path) else null
+		if stream == null:
+			var f = File.new()
+			if f.open(path, File.READ) == OK:
+				var buf = f.get_buffer(f.get_len())
+				f.close()
+				if buf.size() > 44:
+					var s = AudioStreamSample.new()
+					s.format = AudioStreamSample.FORMAT_16_BITS
+					s.mix_rate = 22050
+					s.stereo = false
+					s.data = buf.subarray(44, buf.size() - 1)
+					stream = s
 		if stream != null:
 			if n == "bgm" and stream is AudioStreamSample:
 				stream.loop_mode = AudioStreamSample.LOOP_FORWARD
 				stream.loop_end = int(stream.get_length() * stream.mix_rate)
+			var p = AudioStreamPlayer.new()
 			p.stream = stream
 			add_child(p)
 			sfx[n] = p
