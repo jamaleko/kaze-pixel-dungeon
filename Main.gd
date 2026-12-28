@@ -813,7 +813,7 @@ func setup_audio():
 			if n == "bgm":
 				p.volume_db = 5.0
 			elif n == "step":
-				p.volume_db = -5.0
+				p.volume_db = -15.0
 			add_child(p)
 			sfx[n] = p
 
