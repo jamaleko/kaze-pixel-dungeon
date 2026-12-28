@@ -55,13 +55,11 @@ var dead_panel: Panel
 var ending_panel: Panel
 var lbl_ending: Label
 var cine_timer = 0.0
-var small_font: Font
 
 func _ready():
 	randomize()
 	get_tree().set_auto_accept_quit(false)
 	get_tree().set_quit_on_go_back(false)
-	build_small_font()
 	tex = load_raw_png("res://assets/tilemap_packed.png")
 	setup_tilemaps()
 	entity_node = Node2D.new()
@@ -76,15 +74,6 @@ func _ready():
 	setup_all_ui()
 	load_settings()
 	show_title_screen()
-
-func build_small_font():
-	var base = Control.new().get_font("font")
-	if base is DynamicFont:
-		var df = base.duplicate()
-		df.size = 9
-		small_font = df
-	else:
-		small_font = base
 
 func _notification(what):
 	if what == MainLoop.NOTIFICATION_WM_GO_BACK_REQUEST:
@@ -106,6 +95,7 @@ func _input(event):
 				open_pause_menu()
 			elif state == "PAUSE":
 				close_pause_menu()
+
 func load_raw_png(path: String) -> Texture:
 	if ResourceLoader.exists(path):
 		var t = load(path)
@@ -148,7 +138,6 @@ func make_sprite(uv: Vector2) -> Sprite:
 	sp.region_enabled = true
 	sp.region_rect = Rect2(uv.x * TILE, uv.y * TILE, TILE, TILE)
 	return sp
-
 func generate_floor():
 	grid.clear()
 	fog.clear()
@@ -406,7 +395,6 @@ func find_path(start: Vector2, goal: Vector2) -> Array:
 		res.push_front(c)
 		c = came_from[c]
 	return res
-
 func refresh_view(msg: String):
 	for c in entity_node.get_children():
 		c.queue_free()
@@ -438,12 +426,25 @@ func make_style(bg: Color, border: Color, rad: int = 3) -> StyleBoxFlat:
 	sb.set_corner_radius_all(rad)
 	return sb
 
-func style_btn(b: Button, bg: Color = Color8(48, 52, 68), border: Color = Color8(165, 145, 95)):
+func style_btn(b: Button, label_text: String = "", bg: Color = Color8(48, 52, 68), border: Color = Color8(165, 145, 95), t_scale: float = 0.58):
+	b.text = ""
 	b.add_stylebox_override("normal", make_style(bg, border, 3))
 	b.add_stylebox_override("hover", make_style(bg.lightened(0.15), border, 3))
 	b.add_stylebox_override("pressed", make_style(bg.darkened(0.2), Color8(245, 210, 90), 3))
-	if small_font != null:
-		b.add_font_override("font", small_font)
+	if label_text != "":
+		var lbl = Label.new()
+		lbl.name = "BtnLabel"
+		lbl.text = label_text
+		lbl.align = Label.ALIGN_CENTER
+		lbl.valign = Label.VALIGN_CENTER
+		lbl.rect_scale = Vector2(t_scale, t_scale)
+		lbl.rect_size = b.rect_size / t_scale
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(lbl)
+
+func set_btn_text(b: Button, new_text: String):
+	if b.has_node("BtnLabel"):
+		b.get_node("BtnLabel").text = new_text
 
 func setup_all_ui():
 	var cl = CanvasLayer.new()
@@ -460,10 +461,9 @@ func setup_all_ui():
 	hud_top.add_child(lbl_top)
 
 	var btn_p = Button.new()
-	btn_p.text = "II"
 	btn_p.rect_position = Vector2(161, 2)
 	btn_p.rect_size = Vector2(16, 16)
-	style_btn(btn_p, Color8(60, 55, 50), Color8(180, 155, 90))
+	style_btn(btn_p, "II", Color8(60, 55, 50), Color8(180, 155, 90), 0.55)
 	btn_p.connect("pressed", self, "open_pause_menu")
 	hud_top.add_child(btn_p)
 
@@ -481,14 +481,12 @@ func setup_all_ui():
 	var acts = [["DIAM", "_on_wait"], ["MINUM", "_on_drink"], ["TURUN", "_on_descend"]]
 	for i in range(acts.size()):
 		var b = Button.new()
-		b.text = acts[i][0]
 		b.rect_position = Vector2(12 + i * 54, 15)
 		b.rect_size = Vector2(48, 15)
-		style_btn(b)
+		style_btn(b, acts[i][0], Color8(48, 52, 68), Color8(165, 145, 95), 0.55)
 		b.connect("pressed", self, acts[i][1])
 		hud_bot.add_child(b)
 
-	# 1. TITLE SCREEN (Rata Tengah)
 	title_panel = Panel.new()
 	title_panel.rect_size = Vector2(180, 320)
 	title_panel.add_stylebox_override("panel", make_style(Color8(16, 18, 26), Color8(140, 120, 75), 0))
@@ -505,30 +503,26 @@ func setup_all_ui():
 	var lbl_sub = Label.new()
 	lbl_sub.text = "Taklukkan 10 Lantai\n& Rebut Jimat Kuno"
 	lbl_sub.align = Label.ALIGN_CENTER
+	lbl_sub.rect_scale = Vector2(0.65, 0.65)
 	lbl_sub.rect_position = Vector2(0, 102)
-	lbl_sub.rect_size = Vector2(180, 36)
-	if small_font != null:
-		lbl_sub.add_font_override("font", small_font)
+	lbl_sub.rect_size = Vector2(180 / 0.65, 36)
 	lbl_sub.add_color_override("font_color", Color8(190, 195, 210))
 	title_panel.add_child(lbl_sub)
 
 	var btn_new = Button.new()
-	btn_new.text = "MULAI BARU"
 	btn_new.rect_position = Vector2(35, 162)
 	btn_new.rect_size = Vector2(110, 24)
-	style_btn(btn_new, Color8(45, 85, 55), Color8(140, 210, 140))
+	style_btn(btn_new, "MULAI BARU", Color8(45, 85, 55), Color8(140, 210, 140), 0.65)
 	btn_new.connect("pressed", self, "_on_new_game")
 	title_panel.add_child(btn_new)
 
 	btn_continue = Button.new()
-	btn_continue.text = "LANJUTKAN"
 	btn_continue.rect_position = Vector2(35, 196)
 	btn_continue.rect_size = Vector2(110, 24)
-	style_btn(btn_continue, Color8(50, 65, 95), Color8(140, 175, 230))
+	style_btn(btn_continue, "LANJUTKAN", Color8(50, 65, 95), Color8(140, 175, 230), 0.65)
 	btn_continue.connect("pressed", self, "_on_continue_game")
 	title_panel.add_child(btn_continue)
 
-	# 2. PAUSE MENU
 	pause_panel = Panel.new()
 	pause_panel.rect_position = Vector2(22, 85)
 	pause_panel.rect_size = Vector2(136, 145)
@@ -539,37 +533,32 @@ func setup_all_ui():
 	var lbl_pause = Label.new()
 	lbl_pause.text = "JEDA PERMAINAN"
 	lbl_pause.align = Label.ALIGN_CENTER
+	lbl_pause.rect_scale = Vector2(0.65, 0.65)
 	lbl_pause.rect_position = Vector2(0, 14)
-	lbl_pause.rect_size = Vector2(136, 20)
-	if small_font != null:
-		lbl_pause.add_font_override("font", small_font)
+	lbl_pause.rect_size = Vector2(136 / 0.65, 20)
 	pause_panel.add_child(lbl_pause)
 
 	var btn_res = Button.new()
-	btn_res.text = "LANJUT MAIN"
 	btn_res.rect_position = Vector2(18, 42)
 	btn_res.rect_size = Vector2(100, 22)
-	style_btn(btn_res)
+	style_btn(btn_res, "LANJUT MAIN", Color8(48, 52, 68), Color8(165, 145, 95), 0.60)
 	btn_res.connect("pressed", self, "close_pause_menu")
 	pause_panel.add_child(btn_res)
 
 	btn_bgm_pause = Button.new()
-	btn_bgm_pause.text = "BGM: ON"
 	btn_bgm_pause.rect_position = Vector2(18, 72)
 	btn_bgm_pause.rect_size = Vector2(100, 22)
-	style_btn(btn_bgm_pause)
+	style_btn(btn_bgm_pause, "BGM: ON", Color8(48, 52, 68), Color8(165, 145, 95), 0.60)
 	btn_bgm_pause.connect("pressed", self, "_on_toggle_bgm")
 	pause_panel.add_child(btn_bgm_pause)
 
 	var btn_quit_title = Button.new()
-	btn_quit_title.text = "MENU UTAMA"
 	btn_quit_title.rect_position = Vector2(18, 102)
 	btn_quit_title.rect_size = Vector2(100, 22)
-	style_btn(btn_quit_title, Color8(90, 45, 45), Color8(210, 120, 120))
+	style_btn(btn_quit_title, "MENU UTAMA", Color8(90, 45, 45), Color8(210, 120, 120), 0.60)
 	btn_quit_title.connect("pressed", self, "_on_save_and_title")
 	pause_panel.add_child(btn_quit_title)
 
-	# 3. GAME OVER PANEL
 	dead_panel = Panel.new()
 	dead_panel.rect_position = Vector2(22, 105)
 	dead_panel.rect_size = Vector2(136, 100)
@@ -580,19 +569,18 @@ func setup_all_ui():
 	var lbl_dead = Label.new()
 	lbl_dead.text = "KAMU GUGUR!"
 	lbl_dead.align = Label.ALIGN_CENTER
+	lbl_dead.rect_scale = Vector2(0.75, 0.75)
 	lbl_dead.rect_position = Vector2(0, 18)
-	lbl_dead.rect_size = Vector2(136, 22)
+	lbl_dead.rect_size = Vector2(136 / 0.75, 22)
 	dead_panel.add_child(lbl_dead)
 
 	var btn_retry = Button.new()
-	btn_retry.text = "KE MENU UTAMA"
 	btn_retry.rect_position = Vector2(18, 54)
 	btn_retry.rect_size = Vector2(100, 24)
-	style_btn(btn_retry)
+	style_btn(btn_retry, "KE MENU UTAMA", Color8(48, 52, 68), Color8(165, 145, 95), 0.58)
 	btn_retry.connect("pressed", self, "show_title_screen")
 	dead_panel.add_child(btn_retry)
 
-	# 4. SCENE SINEMATIK TAMAT (Rata Tengah & Font Kecil Rapi)
 	ending_panel = Panel.new()
 	ending_panel.rect_size = Vector2(180, 320)
 	ending_panel.visible = false
@@ -603,18 +591,16 @@ func setup_all_ui():
 	lbl_ending.align = Label.ALIGN_CENTER
 	lbl_ending.valign = Label.VALIGN_CENTER
 	lbl_ending.autowrap = true
-	lbl_ending.rect_position = Vector2(16, 24)
-	lbl_ending.rect_size = Vector2(148, 210)
-	if small_font != null:
-		lbl_ending.add_font_override("font", small_font)
+	lbl_ending.rect_scale = Vector2(0.62, 0.62)
+	lbl_ending.rect_position = Vector2(14, 24)
+	lbl_ending.rect_size = Vector2(152 / 0.62, 210 / 0.62)
 	lbl_ending.add_color_override("font_color", Color8(250, 235, 190))
 	ending_panel.add_child(lbl_ending)
 
 	var btn_end_menu = Button.new()
-	btn_end_menu.text = "KEMBALI KE MENU"
 	btn_end_menu.rect_position = Vector2(30, 250)
 	btn_end_menu.rect_size = Vector2(120, 24)
-	style_btn(btn_end_menu, Color8(55, 75, 45), Color8(220, 195, 95))
+	style_btn(btn_end_menu, "KEMBALI KE MENU", Color8(55, 75, 45), Color8(220, 195, 95), 0.58)
 	btn_end_menu.connect("pressed", self, "show_title_screen")
 	ending_panel.add_child(btn_end_menu)
 
@@ -662,7 +648,7 @@ func _on_continue_game():
 func open_pause_menu():
 	state = "PAUSE"
 	path_queue.clear()
-	btn_bgm_pause.text = "BGM: " + ("ON" if bgm_enabled else "OFF")
+	set_btn_text(btn_bgm_pause, "BGM: " + ("ON" if bgm_enabled else "OFF"))
 	pause_panel.visible = true
 	save_game()
 
@@ -672,7 +658,7 @@ func close_pause_menu():
 
 func _on_toggle_bgm():
 	bgm_enabled = not bgm_enabled
-	btn_bgm_pause.text = "BGM: " + ("ON" if bgm_enabled else "OFF")
+	set_btn_text(btn_bgm_pause, "BGM: " + ("ON" if bgm_enabled else "OFF"))
 	save_settings()
 	if sfx.has("bgm"):
 		if bgm_enabled:
@@ -825,9 +811,9 @@ func setup_audio():
 			var p = AudioStreamPlayer.new()
 			p.stream = stream
 			if n == "bgm":
-				p.volume_db = -2.5
+				p.volume_db = -10.0
 			elif n == "step":
-				p.volume_db = 6.0
+				p.volume_db = 10.0
 			add_child(p)
 			sfx[n] = p
 
